@@ -13,6 +13,8 @@
  */
 'use strict';
 
+console.log('[WorkDaddy] win-launcher.js started (Node ' + process.version + ', platform=' + process.platform + ')');
+
 const fs = require('fs');
 const { readWorkBuddyInstallation, waitForStableWorkBuddyInstallation } = require('./windows-startup-recovery');
 const path = require('path');
@@ -38,6 +40,7 @@ const {
   selectPreferredDiscoveredBinary,
 } = require('./windows-process-boundary.js');
 let WINDOWS_PRIVILEGE = 'standard';
+console.log('[WorkDaddy] detecting Windows privilege (calls PowerShell, up to ~8s)...');
 if (process.platform === 'win32') {
   try {
     WINDOWS_PRIVILEGE = process.env.WBSWITCH_NATIVE_LAUNCHER === '1'
@@ -48,6 +51,7 @@ if (process.platform === 'win32') {
     process.exit(5);
   }
 }
+console.log('[WorkDaddy] privilege check done (privilege=' + WINDOWS_PRIVILEGE + ')');
 const { captureMessage, captureException } = require('./sentry-report.js');
 const { getProfile, profileDataDir, isCodeBuddyBinary } = require('./profiles.js');
 const { isTargetForProfile } = require('./cdp-targets.js');
@@ -56,6 +60,8 @@ const { parseUiPortState, profileUiPortCandidates } = require('./ui-port.js');
 const { getClientLaunchArgs } = require('./client-launch-settings.js');
 const { getWorkBuddyLaunchEnv } = require('./workbuddy-launch-env.js');
 const { runPendingClientTempCleanup } = require('./client-temp.js');
+
+console.log('[WorkDaddy] all modules loaded, init starting');
 
 const SCRIPTS_DIR = __dirname;
 const WORKDADDY_APP_DIR = path.resolve(SCRIPTS_DIR, '..');
@@ -1880,10 +1886,14 @@ if (require.main === module && process.env.WBSWITCH_NATIVE_LAUNCHER === '1') {
     showWindowsMessageBox(WBS_BRAND, '无法自动降回普通用户权限，已拒绝启动管理员权限 WorkDaddy。请重新运行新版安装程序确认兼容安装；普通电脑请开启 UAC 后双击快捷方式重试。');
     process.exit(5);
   }
+  console.log('[WorkDaddy] configuring CDP debug port...');
   await configureCdpPort();
+  console.log('[WorkDaddy] configuring UI port...');
   await configureUiPort();
 
+  console.log('[WorkDaddy] starting/checking daemon (background process, listens on 47832)...');
   await ensureDaemon(nodeBin);
+  console.log('[WorkDaddy] daemon ready');
 
   // 已在 CDP 模式 → 幂等注入
   if (await isWorkBuddyCdp()) {
@@ -1910,6 +1920,7 @@ if (require.main === module && process.env.WBSWITCH_NATIVE_LAUNCHER === '1') {
   // 运行或 CIM 无法证明路径，quitWorkBuddy 会 fail closed，不再执行用户可写的 UAC 脚本。
   await quitWorkBuddy(wb);
   await sleep(1000);
+  console.log('[WorkDaddy] waiting for WorkBuddy debug port ' + CDP_PORT + ' (up to ' + (CDP_STARTUP_TIMEOUT_MS / 1000) + 's, probing every 1s)...');
   const ok = await waitForWorkBuddyCdp(wb);
   if (ok) {
     await sleep(1500);
