@@ -136,7 +136,7 @@ function wdCompatWindowsExeCandidates(options = {}) {
   const profileId = String(options.profileId || process.env.WBSWITCH_PROFILE || 'workbuddy-cn').trim().toLowerCase();
   const configured = String(options.configured || '').trim();
   const programFiles = options.programFiles || process.env.ProgramW6432 || process.env.ProgramFiles || 'C:\\Program Files';
-  const installRoot = pathApi.join(programFiles, 'WorkBuddy');
+  const installRoot = options.installRoot || process.env.WORKBUDDY_INSTALL_DIR || pathApi.join(programFiles, 'WorkBuddy');
   const versioned = pathApi.join(installRoot, 'versions');
   // CodeBuddy cannot expose WorkBuddy's storage binding. Keep both official
   // WorkBuddy binaries available as key providers when importing their
